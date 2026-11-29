@@ -6,7 +6,7 @@
 ![GitHub Release](https://img.shields.io/github/v/release/Tinker1337-dev/DDNetPR)
 ![Static Badge](https://img.shields.io/badge/license-MIT-blue)
 
-**DDNetPR** turns a **DDNet++ (C++20)** game server into a modular **Rust** platform. Write custom game modes, mini-games, economy systems, and real-time `OnSnap` visuals in **Rust (Edition 2024)** with **zero-downtime hot-reload**, process isolation, and **zero client modifications** — players join from any standard **DDNet 0.6 / 20.x** client.
+**DDNetPR** turns a **DDNet++ (C++20)** game server into a modular **Rust** platform. Write custom game modes, mini-games, economy systems, and real-time `OnSnap` visuals in **Rust (Edition 2024)**.
 
 ---
 
@@ -21,31 +21,27 @@ DDNetPR separates the heavy 50 Hz physics & netcode from your gameplay logic:
 │   DDNet-Server (C++20)  │ ◄────────────────────────────► │  ddnet_plugins (Rust)   │
 │  - 50Hz Physics & Snap  │   server.fifo / server.log     │  - Async Event Router   │
 │  - Virtual Entity Pools │                                │  - Visual Pool Isolator │
-│  - Custom Combat Rules  │                                │  - Rate-Limiter & WD    │
 └─────────────────────────┘                                └───────────┬─────────────┘
-                                                                       │ stdin/stdout IPC
-                          ┌────────────────────────────────────────────┼────────────────────────────────┐
-                          ▼                                            ▼                                ▼
-            ┌──────────────────────────┐                 ┌──────────────────────────┐     ┌──────────────────────────┐
-            │  plugin_gamemode (Rust)  │                 │   plugin_city (Rust)     │     │   plugin_hub (Rust)      │
-            │  Race / Block / FNG / TDM│                 │  Economy, Jobs & Roles   │     │  Lobby, Stats & Coins    │
-            └──────────────────────────┘                 └──────────────────────────┘     └──────────────────────────┘
+                                                                        ▼
+                                      ┌──────────────────────────────────────┐
+                                      │ Standalone Rust plugins / ddnet_sdk  │
+                                      └──────────────────────────────────────┘
 ```
 
 - **Hot-Reload Without Kicking Players:** Update or restart any single plugin in ~1 second while players stay in-game.
 - **Crash Isolation:** If a plugin panics, the supervisor restarts it automatically — the C++ server never crashes.
 - **No `OnSnap` Collisions:** Each plugin gets isolated pools for virtual pickups, lasers, tees, and floating world texts.
-- **Vanilla Client Compatible:** Custom scoreboards (time vs. integer points vs. Red/Blue teams), HUD lines, laser freeze, and floating cosmetics work out of the box on stock DDNet clients.
+- **Vanilla Client Compatible:** Custom scoreboards, HUD lines, laser freeze, and floating cosmetics work on stock DDNet 0.6/20.x clients.
 
 ---
 
 ## What's Included Out of the Box
 
-- **Dynamic Game Modes & Map Rotation (`plugin_gamemode`):** Switch live between **Race**, **Block**, **FNG**, and **TDM** via `!mode <race|block|fng|tdm> [nomap]`. Automatically rotates maps, switches Tab scoreboard modes, manages Red/Blue teams (`!team`), and configures freeze/weapon rules.
-- **City RP & Lobby Economy (`plugin_city`, `plugin_hub`):** Persistent SQLite key-value storage (`plugins_kv.db`), jobs, salaries, coins, and player stats.
-- **Mini-Games & Spells (`plugin_potato`, `plugin_sunstrike`):** Hot Potato with countdown indicators and custom raycast AoE abilities.
-- **Staff & Builder Suite (`plugin_mod`, `plugin_super`, `plugin_brush`, `plugin_build`, `plugin_build_tee`, `plugin_katana`):** Role-based moderation, floating staff katana cosmetics, and vanilla-compatible map building tools.
-- **Operations (`plugin_perf`, `plugin_reboot`):** Real-time tick/IPC profiler and scheduled restarts with chat alerts.
+- **Dynamic Game Modes & Map Rotation (`plugin_gamemode`):** Race, Block, FNG, TDM, and CS 2D.
+- **City RP & Lobby Economy (`plugin_city`, `plugin_hub`):** Persistent key-value storage, jobs, salaries, coins, and player stats.
+- **Mini-Games & Spells (`plugin_potato`, `plugin_sunstrike`):** Mini-games and custom raycast abilities.
+- **Staff & Builder Suite (`plugin_mod`, `plugin_super`, `plugin_brush`, `plugin_build`, `plugin_build_tee`, `plugin_katana`):** Role-based moderation and builder tools.
+- **Operations (`plugin_perf`, `plugin_reboot`):** Tick/IPC profiling and scheduled restarts.
 
 ---
 
@@ -53,31 +49,15 @@ DDNetPR separates the heavy 50 Hz physics & netcode from your gameplay logic:
 
 ```text
 DDNetPR/
-├── core/
-│   └── ddnetpr_core_v11.7_lts.patch   # C++20 patch for DDNetPP (commit 4e458fa81)
+├── core/                         # C++20 patch for DDNet++
 ├── crates/
-│   ├── ddnet_sdk/                     # Ergonomic Rust SDK v11.0.0 (macros, spatial, HUD, IPC)
-│   ├── ddnet_plugins/                 # Async IPC router, visual pool isolator & supervisor
-│   └── ddnet-plugin-template/         # Starter template & generator script for new plugins
-├── plugins/                           # 14 ready-to-use Rust plugins
-│   ├── plugin_gamemode/               # Live mode switcher (Race / Block / FNG / TDM) + map rotation
-│   ├── plugin_hub/                    # Central lobby, player profiles, coins & leaderboards
-│   ├── plugin_city/                   # City RP mode (jobs, salaries, roles, custom commands)
-│   ├── plugin_potato/                 # Hot Potato mini-game with timers & visual indicators
-│   ├── plugin_katana/                 # Floating staff katana cosmetic using OnSnap follow pickups
-│   ├── plugin_mod/                    # Staff moderation suite (ban, mute, freeze, vanish, roles)
-│   ├── plugin_super/                  # Extended admin/super powers & sandbox tools
-│   ├── plugin_brush/                  # In-game map/entity brush tool for builders
-│   ├── plugin_build/                  # Extended builder protocol integration
-│   ├── plugin_build_tee/              # Vanilla-compatible builder tool using virtualized tees
-│   ├── plugin_sunstrike/              # Custom AoE spell & raycast combat mechanics
-│   ├── plugin_perf/                   # Real-time tickrate, IPC latency & resource profiler
-│   ├── plugin_reboot/                 # Graceful scheduled restarts with countdown alerts
-│   └── plugin_v10_test/               # Backward-compatibility verification suite (API v10 -> v11)
-├── docs/                              # Installation guide, SDK reference & AI plugin prompt
-├── scripts/
-│   └── setup.sh                       # Interactive server configuration wizard
-└── .github/workflows/                 # CI build checks & automated Linux x86_64 release packaging
+│   ├── ddnet_sdk/               # Rust SDK
+│   ├── ddnet_plugins/           # IPC router, visual isolator, supervisor
+│   └── ddnet-plugin-template/   # Plugin starter template
+├── plugins/                     # Ready-to-use Rust plugins
+├── docs/                        # Installation and SDK documentation
+├── scripts/setup.sh             # Interactive server setup wizard
+└── .github/workflows/           # CI and release packaging
 ```
 
 ---
@@ -85,7 +65,8 @@ DDNetPR/
 ## Quick Start
 
 ### 1. Prebuilt Linux x86_64 Bundle
-Download `ddnetpr-v11.7.0-lts-linux-x86_64.tar.gz` from [GitHub Releases](../../releases), extract it, and run the setup wizard:
+
+Download `ddnetpr-v11.7.0-lts-linux-x86_64.tar.gz` from the [Releases](../../releases), extract it, and run:
 
 ```bash
 tar -xzf ddnetpr-v11.7.0-lts-linux-x86_64.tar.gz
@@ -94,29 +75,69 @@ cd ddnetpr-v11.7.0-lts-linux-x86_64
 ./start.sh
 ```
 
+Stop the server with:
+
+```bash
+./stop.sh
+```
+
 ### 2. Build from Source
 
-#### Build the Rust SDK, Manager & Plugins
 ```bash
 cargo build --release --workspace
 ```
 
-#### Patch & Build the C++20 Server Core
+Patch and build the C++20 server core:
+
 ```bash
 git clone https://github.com/DDNetPP/DDNetPP
-cd DDNetPP
-git checkout 4e458fa81
-git submodule update --init --recursive
-git apply ../core/ddnetpr_core_v11.7_lts.patch
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCLIENT=OFF -DSERVER=ON
-cmake --build build -j$(nproc)
+git -C DDNetPP checkout 4e458fa81
+git -C DDNetPP submodule update --init --recursive
+git -C DDNetPP apply ../core/ddnetpr_core_v11.7_lts.patch
+cmake -S DDNetPP -B DDNetPP/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCLIENT=OFF -DSERVER=ON
+cmake --build DDNetPP/build -j$(nproc)
 ```
 
 ---
 
-## Writing a Plugin with `ddnet_sdk`
+## Known Issues / Известные проблемы
 
-Every plugin is a standalone Rust binary using the `ddnet_sdk::plugin!` macro:
+> **Status:** runtime issues below require live-server reproduction and end-to-end tests. Items that affect build/release quality may be fixed in later commits, but should remain visible until CI or runtime tests confirm a fix.
+
+- CI runs `cargo check --workspace --all-targets` and `cargo test --workspace`, but does not enforce formatting or Clippy. It also does not run the C++ patch in a separate release matrix.
+- The C++ patch is currently unverified for some fresh DDNetPP checkouts and requires runtime stress tests for login limits, deep freeze, spectator isolation, and player/session reuse.
+- `scripts/setup.sh` runs interactively and updates `sv_name`, port, RCON password, and map configuration without a backup or confirmation-before-overwrite workflow.
+- Setup does not fully validate all system dependencies or supported distributions before modifying server configuration.
+- RCON/password values can remain in shell history or terminal transcripts when setup is run manually.
+- Relative paths such as `build_admins.txt`, `plugins_kv.db`, and logs depend on the manager working directory. Start the manager from the server directory or bind these paths to an explicit server config directory.
+- Text-based FIFO/log IPC remains fragile: field parsing and escaped fields must cover all nickname, chat, map, and account variants.
+- Map changes do not always guarantee an atomic reset of every plugin's visual pools and transient state.
+- `!auth_admin` from older documentation may differ from the current account-role workflow; use role-based staff permissions and verify the active account DB entry.
+- Installation docs contain different binary names and directory names across release, source, and setup documentation; instructions have not passed a clean Ubuntu end-to-end installation test.
+- Prebuilt Linux x86_64, source build, Windows, macOS, and minimal VPS installations are not uniformly tested.
+- Plugin CS uses `/tmp/ddnet_cs_active.flag`, which is OS-specific and may retain state outside normal plugin lifecycle cleanup.
+- Plugin CS uses fixed X/Y positions and plant locations designed for `BlmapChill`; it is not yet map-independent.
+- Plugin CS uses one large `FastTick` loop and manual state resets. It requires 64-CID stress tests covering disconnect/reconnect, repeated map changes, and all round transitions.
+- Several plugins retain state by nickname or CID; nickname changes, CID reuse, and reconnect races can leave stale session state unless every cleanup path is tested together.
+- C++ login-rate-limit, deep-freeze, weapon-input, and spectator isolation changes do not yet have dedicated CI/runtime coverage.
+- The FIFO/DB protocol can be impacted by ambiguous separators (`|`, `=`, `;`) and extremely large values. IPC payloads and DB list/prefix values need bounded, escaped, or length-prefixed serialization.
+- SDK methods that reject invalid CID, score, coordinate, weapon, or visual IDs may silently perform no action instead of returning a caller-visible error.
+- Integer operations in plugin economy and database counters are not validated everywhere against overflow. `i64` and `i32` limits need checked arithmetic and regression tests.
+- A documented limitation is that live runtime behavior can differ from unit tests because FIFO/event ordering and C++ 50 Hz ticks are timing-dependent.
+
+For implementation details and proposed fixes, see the repository history and open audit notes. Before deployment, run at least:
+
+```bash
+cargo test --workspace
+cargo build --release --workspace
+./start.sh
+```
+
+Then test account login, plugin start/stop/reload, 64-player CID reuse, reconnect, map changes, RBAC, DB isolation, CS 2D round transitions, and setup in a clean container/VM.
+
+---
+
+## Writing a Plugin with `ddnet_sdk`
 
 ```rust
 use ddnet_sdk::prelude::*;
@@ -126,9 +147,7 @@ ddnet_sdk::plugin! {
     desc: "Minimal DDNetPR plugin example",
     admin: false,
     priority: Priority::Normal,
-    cmds: [
-        ("hello", "", "Greet the server"),
-    ],
+    cmds: [("hello", "", "Greet the server")],
     state: {
         greetings: u64 = 0,
     },
@@ -151,10 +170,10 @@ ddnet_sdk::plugin! {
 
 ## Documentation
 
-- [`docs/00_INSTALL_FROM_SCRATCH.md`](docs/00_INSTALL_FROM_SCRATCH.md) — Step-by-step VPS deployment guide
-- [`docs/01_SDK_REFERENCE.md`](docs/01_SDK_REFERENCE.md) — Full `Event` & `ServerApi` reference
-- [`docs/02_ADMIN_AND_PLUGINS.md`](docs/02_ADMIN_AND_PLUGINS.md) — Managing plugins, configs, and roles
-- [`docs/PluginWriterPrompt.md`](docs/PluginWriterPrompt.md) — Ready-to-use prompt for generating new plugins with AI
+- [`docs/00_INSTALL_FROM_SCRATCH.md`](docs/00_INSTALL_FROM_SCRATCH.md) — source installation
+- [`docs/01_SDK_REFERENCE.md`](docs/01_SDK_REFERENCE.md) — SDK reference
+- [`docs/02_ADMIN_AND_PLUGINS.md`](docs/02_ADMIN_AND_PLUGINS.md) — plugin and role administration
+- [`docs/PluginWriterPrompt.md`](docs/PluginWriterPrompt.md) — AI plugin prompt
 
 ---
 
